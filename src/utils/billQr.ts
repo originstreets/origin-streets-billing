@@ -18,7 +18,7 @@ export function billPageUrl(billId: string, kind: BillPrintKind): string {
   return `${publicAppUrl()}/bill/${encodeURIComponent(billId)}?k=${kind}`;
 }
 
-// The QR printed on every bill (and on the WhatsApp PDF) now opens the
+// The QR printed on every bill (and on the emailed PDF) now opens the
 // shop's Instagram, in Instagram's colours. The bill-page links above stay
 // so QRs on bills printed before still open their bill.
 export const INSTAGRAM_URL = 'https://www.instagram.com/streetsoforigin/';
