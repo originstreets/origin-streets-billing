@@ -13,9 +13,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import nodemailer from 'npm:nodemailer@6';
 import { Buffer } from 'node:buffer';
+import { invoiceEmail } from './email.ts';
 
-const BRAND = 'Origin Streets';
-const INSTAGRAM = 'https://www.instagram.com/streetsoforigin/';
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -24,9 +23,6 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const reply = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
-
-const esc = (s: string) =>
-  s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
@@ -64,46 +60,26 @@ Deno.serve(async (req) => {
   // deno-lint-ignore no-explicit-any
   const customer = bill.pos_customers as any;
 
-  // The shop's phone for the footer (Settings -> Bill details).
+  // Shop details and the email's subject/message (Settings -> Bill details).
   const { data: shop } = await sb.from('settings').select('value').eq('key', 'invoice').maybeSingle();
-  const shopPhone: string = shop?.value?.phone ?? '';
-
-  const amount = '₹' + Number(bill.grand_total).toLocaleString('en-IN', { maximumFractionDigits: 2 });
-  const date = new Date(bill.created_at).toLocaleDateString('en-IN', {
-    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata',
+  const s = shop?.value ?? {};
+  const shopName: string = s.company_name || 'Origin Streets';
+  const { subject, text, html } = invoiceEmail(s.email_subject, s.email_body, {
+    name: customer?.name ?? '',
+    bill: bill.bill_number,
+    date: new Date(bill.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }),
+    total: '₹' + Number(bill.grand_total).toLocaleString('en-IN', { maximumFractionDigits: 2 }),
+    shopName,
+    address: [s.address_line1, s.city].filter(Boolean).join(', '),
+    phone: s.phone ?? '',
   });
-  const hello = customer?.name ? `Hi ${customer.name},` : 'Hi,';
-  const contact = [BRAND, shopPhone].filter(Boolean).join(' · ');
-
-  const text = [
-    hello,
-    '',
-    `Thank you for shopping at ${BRAND}. Your invoice is attached.`,
-    '',
-    `Invoice: ${bill.bill_number}`,
-    `Date: ${date}`,
-    `Total: ${amount}`,
-    '',
-    contact,
-    `Follow us on Instagram: ${INSTAGRAM}`,
-  ].join('\n');
-
-  const row = (label: string, value: string) =>
-    `<tr><td style="padding:4px 16px 4px 0;color:#555">${label}</td><td style="padding:4px 0;font-weight:700">${esc(value)}</td></tr>`;
-  const html = `<div style="font-family:Arial,Helvetica,sans-serif;color:#0A0A0A;font-size:15px;line-height:1.5">
-<p>${esc(hello)}</p>
-<p>Thank you for shopping at ${BRAND}. Your invoice is attached.</p>
-<table style="border-collapse:collapse;margin:12px 0">${row('Invoice', bill.bill_number)}${row('Date', date)}${row('Total', amount)}</table>
-<p style="color:#555;font-size:13px;border-top:1px solid #E5E5E7;padding-top:12px">${esc(contact)}<br>
-<a href="${INSTAGRAM}" style="color:#0A0A0A">Follow us on Instagram</a></p>
-</div>`;
 
   try {
     const mailer = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user: gmailUser, pass: gmailPass } });
     await mailer.sendMail({
-      from: `"${BRAND}" <${gmailUser}>`,
+      from: `"${shopName}" <${gmailUser}>`,
       to,
-      subject: `Your ${BRAND} invoice ${bill.bill_number}`,
+      subject,
       text,
       html,
       attachments: [{
