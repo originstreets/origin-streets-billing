@@ -5,7 +5,7 @@
 // itself, sends the mail and saves the address on the customer for next time.
 //
 // Secrets (npx supabase secrets set NAME=value):
-//   GMAIL_USER          billingoriginstreets@gmail.com
+//   GMAIL_USER          billingstreetsoforigin@gmail.com
 //   GMAIL_APP_PASSWORD  the 16-letter App Password of that account
 //
 // Deploy: npx supabase functions deploy send-invoice --no-verify-jwt
