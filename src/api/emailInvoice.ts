@@ -2,18 +2,18 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabaseClient';
 import { CommerceSettings, Order } from '../types';
 
-// Sends a bill's GST invoice PDF to the customer's WhatsApp. The PDF is made
-// here; the send-invoice function (supabase/functions/send-invoice) checks
-// the sign-in, reads the customer's number from the bill itself and sends it
-// through Meta's WhatsApp Cloud API.
-export async function sendBillOnWhatsApp(bill: Order, settings: CommerceSettings): Promise<void> {
+// Emails a bill's GST invoice PDF to the customer. The PDF is made here; the
+// send-invoice function (supabase/functions/send-invoice) checks the sign-in,
+// reads the bill itself and sends the mail from the shop's Gmail.
+export async function emailBill(bill: Order, settings: CommerceSettings, to: string): Promise<void> {
   // Loaded only when sending, so the billing screens stay light.
   const { invoicePdf } = await import('../utils/invoicePdf');
   const pdf = await invoicePdf(bill, settings);
 
   const body = new FormData();
   body.append('billId', bill.id);
-  body.append('pdf', pdf, `${bill.orderNumber}.pdf`);
+  body.append('to', to);
+  body.append('pdf', pdf, `Invoice-${bill.orderNumber}.pdf`);
   const { error } = await supabase.functions.invoke('send-invoice', { body });
   if (!error) return;
 

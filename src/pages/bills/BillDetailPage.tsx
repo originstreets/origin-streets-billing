@@ -13,7 +13,7 @@ import { ArrowLeft, Printer, FileText, Ban } from 'lucide-react';
 import { useT } from '../../i18n';
 import { methodWord, paymentWord, splitWord } from '../../utils/paymentWords';
 import { printBill } from '../../utils/printBill';
-import { WhatsAppSendButton } from '../../components/billing/WhatsAppSendButton';
+import { EmailInvoice } from '../../components/billing/EmailInvoice';
 
 export const BillDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -88,7 +88,7 @@ export const BillDetailPage: React.FC = () => {
           <Button variant="secondary" icon={<FileText size={18} />} onClick={() => handlePrint('TAX_INVOICE')}>
             {t('Print GST invoice (A4)')}
           </Button>
-          <WhatsAppSendButton bill={bill} settings={settings} />
+          <EmailInvoice bill={bill} settings={settings} />
           {canVoid && bill.billStatus !== 'VOID' && (
             <Button variant="danger" icon={<Ban size={18} />} onClick={() => setVoidOpen(true)} disabled={isVoiding}>
               {t('Cancel bill')}
