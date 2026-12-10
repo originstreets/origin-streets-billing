@@ -300,6 +300,7 @@ export const te: Record<string, string> = {
   'Print GST invoice (A4)': 'GST ఇన్వాయిస్ ప్రింట్ (A4)',
   'Email invoice': 'ఇన్వాయిస్ ఈమెయిల్ చేయండి',
   'Customer email': 'కస్టమర్ ఈమెయిల్',
+  'Share on WhatsApp': 'వాట్సాప్‌లో పంపండి',
   'Email (for the invoice)': 'ఈమెయిల్ (ఇన్వాయిస్ కోసం)',
   'Invoice email': 'ఇన్వాయిస్ ఈమెయిల్',
   'Sent with the invoice PDF when you tap Email invoice.': '"ఇన్వాయిస్ ఈమెయిల్ చేయండి" నొక్కినప్పుడు ఇన్వాయిస్ PDF తో పాటు వెళ్తుంది.',
