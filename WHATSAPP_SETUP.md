@@ -1,25 +1,25 @@
 # WhatsApp invoices: setup checklist
 
 What it does: after a bill is saved, the cashier taps **Send on WhatsApp** and the
-customer gets the GST invoice PDF on WhatsApp, with the message:
+customer gets the GST invoice PDF on WhatsApp from the store number
+**+91 91777 63376**, with the message:
 
 > Your Origin Streets invoice ORS-2612-0001 for ₹1,250 is attached. Please keep it for your records.
 
-The code is done. What's left is the Meta setup below.
+The code is done and the server part is already deployed. What's left is the Meta setup below.
 
 There are two tracks. Run them **at the same time**:
 
-- **Part A (the client, the shop owner):** about 30 minutes of their time today, then Meta's verification runs in the background for 2–14 days.
-- **Part B (you, the developer):** about 45 minutes. You can start testing with Meta's free test number before the client's verification finishes.
+- **Part A (the client, the shop owner):** about 30 minutes today. Then Meta's verification runs in the background for 2–14 days.
+- **Part B (you, the developer):** about 45 minutes. You test with Meta's free test number first. The store number is switched on last, in B7, and that's the only step with a decision to make.
 
 ---
 
 ## Part A: The client (shop owner)
 
-### A1. Get a phone number for sending bills
-- **Best:** a **new SIM** that has never been on WhatsApp. It only needs to receive one SMS or call for a code.
-- Don't use the shop's current WhatsApp number. Moving it removes it from the WhatsApp app on their phone.
-- Customers will see bills coming from this number, with the name **Origin Streets**.
+### A1. The store number
+- Bills will be sent from **+91 91777 63376**. Nothing changes on it until go-live (B7).
+- For B7, keep the **phone with that number** at hand. Meta sends a code to it.
 
 ### A2. Create the Meta Business account
 1. Go to **business.facebook.com** and log in with their own Facebook account.
@@ -47,7 +47,7 @@ There are two tracks. Run them **at the same time**:
 ### A6. At the counter (shop staff)
 - Ask: *"Shall I send the bill to your WhatsApp?"* Only send if the customer says yes. Meta requires the customer's consent.
 - Pick or add the customer **with their phone number before saving the bill**. Bills with no phone don't show the Send button.
-- Never use these numbers for offers or promotions. That needs separate consent, and Meta charges about 9x more for marketing messages.
+- Never use the automated bill sending for offers or promotions. Meta charges about 9x more for marketing messages and can block the number.
 
 ---
 
@@ -106,25 +106,56 @@ WHATSAPP_TOKEN=<token from B4>
 WHATSAPP_PHONE_NUMBER_ID=<test number's Phone number ID from B2>
 ```
 
-Then tell Claude **"WhatsApp env is in"**. Claude will then:
-1. Set the secrets in Supabase.
-2. Deploy the `send-invoice` function.
-3. Test it.
+Then tell Claude **"WhatsApp env is in"**. Claude will set the secrets in Supabase and test the send.
 
 ### B6. Test it
 1. Make a bill for a customer whose phone is **your verified number** from B2.
 2. Tap **Send on WhatsApp**.
 3. The PDF should arrive within seconds.
 
-### B7. Go live on the shop's number (after A1, A5)
-1. In **WhatsApp Manager**, go to **Phone numbers → Add phone number**.
-   - Enter the new SIM's number.
+### B7. Go live on the store number (+91 91777 63376)
+The store number is on the **WhatsApp Business app** right now. Meta allows two ways to also send bills from it. **The client picks one.**
+
+#### Option 1: Move the number to the API (free, about 30 minutes)
+- **What changes:** the **WhatsApp Business app stops working on this number**. The shop can't chat from the phone anymore.
+- **Customer replies:** when customers reply to a bill, nobody sees them, unless we later build a small chat inbox inside the billing app.
+- **Cost:** only the ₹0.115 + GST per bill.
+
+Steps:
+1. On the store phone, back up the chats: **WhatsApp Business → Settings → Chats → Chat backup**.
+2. Delete the WhatsApp account on that number: **Settings → Account → Delete account**.
+3. In **WhatsApp Manager**, go to **Phone numbers → Add phone number**.
+   - Number: **+91 91777 63376**
    - Display name: **Origin Streets**. Category: **Retail**.
-   - Verify it with the code.
-2. Copy the new number's **Phone number ID**.
-   - Update `WHATSAPP_PHONE_NUMBER_ID` in `.env`, then tell Claude. Claude will register the number and switch the app over.
-3. If the real number sits under a **different WhatsApp account** than the test number, create the `invoice_pdf` template again there, same as B3.
-4. Send one real bill to yourself to confirm it works.
+   - Verify it with the code sent to the phone.
+4. Copy the number's **Phone number ID** and put it in `.env` as `WHATSAPP_PHONE_NUMBER_ID`.
+5. Tell Claude. Claude registers the number and switches the app over.
+6. If the store number sits under a **different WhatsApp account** than the test number, create the `invoice_pdf` template again there, same as B3.
+
+#### Option 2: Keep the WhatsApp app working ("coexistence", through a paid partner)
+- **What changes:** the phone app keeps working, and bills come from the same number.
+- **Customer replies:** they land in the phone app as normal.
+- **Cost:** Meta only allows this through an approved partner, such as **AiSensy, Wati or Interakt**. That's about **₹1,500–3,000 a month**, plus a slightly higher price per bill.
+- **What the phone app loses:**
+  - broadcast lists stop working
+  - all linked devices (WhatsApp Web, desktop) are logged out, and WhatsApp for Windows isn't supported
+  - the WhatsApp Business app must be version **2.24.17 or newer**
+
+Steps:
+1. Sign up with the partner and use their **"connect existing WhatsApp Business app number"** option. You scan a QR code from the WhatsApp Business app.
+2. Create the same `invoice_pdf` template in the partner's dashboard, same as B3.
+3. Give Claude the partner's API key. Claude switches the send code to the partner, which is about half a day of work.
+
+**Quick comparison:**
+
+| | Option 1: Move to API | Option 2: Coexistence |
+|---|---|---|
+| Phone app on the store number | stops | keeps working |
+| Monthly fee | none | ₹1,500–3,000 |
+| Customer replies | not seen (inbox later) | in the phone app |
+| Ready in | about 30 min after A2–A5 | 1–2 days |
+
+If the shop **chats with customers** on this number every day, choose **Option 2**.
 
 ---
 
@@ -132,15 +163,15 @@ Then tell Claude **"WhatsApp env is in"**. Claude will then:
 
 | Step | Who | Blocks |
 |---|---|---|
-| A1 new SIM | Client | B7 (going live) |
 | A2 business account, A3 add you | Client | **everything**, so do these first |
 | A4 verification | Client, then Meta | the 250 customers a day limit only |
 | A5 card | Client | going live |
 | B1–B4 app, template, token | You | testing |
-| B5–B6 deploy and test | Claude | — |
-| B7 real number | You and Claude | going live |
+| B5–B6 secrets and test | Claude | — |
+| B7 Option 1 or 2 | Client decides, then you and Claude | going live |
 
 ## Good to know
-- **"Sent" means Meta accepted the message, not that it was delivered.** If the customer isn't on WhatsApp, it fails quietly and isn't charged. Showing delivered or failed in the app is a possible later add-on.
+- **"Sent" means Meta accepted the message, not that it was delivered.** If the customer isn't on WhatsApp, it fails quietly and isn't charged.
 - **Re-sending:** the bill's page in **Bills** also has a **Send on WhatsApp** button.
 - **Cancelled bills** can't be sent.
+- **The QR on every bill** opens the shop's Instagram (instagram.com/streetsoforigin).
