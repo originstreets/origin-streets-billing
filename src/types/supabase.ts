@@ -126,6 +126,10 @@ export interface DbInvoiceTemplate {
   invoice_title?: string;
   signatory_label?: string;
   computer_note?: string;
+  // The emailed invoice's subject and message ({name}, {bill}, {date},
+  // {total}, {phone} are filled in per bill). Empty = the default text.
+  email_subject?: string;
+  email_body?: string;
   // What prints on the bill.
   show_logo?: boolean;
   show_qr?: boolean;

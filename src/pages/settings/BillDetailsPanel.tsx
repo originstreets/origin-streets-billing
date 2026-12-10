@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button';
 import { store, useStore } from '../../services/store';
 import { fetchInvoiceTemplate } from '../../api/shop';
 import { billTextFromShop } from '../../api/pos';
+import { EMAIL_BODY_DEFAULT, EMAIL_SUBJECT_DEFAULT } from '../../api/emailInvoice';
 import { DbInvoiceTemplate } from '../../types/supabase';
 import { CommerceSettings } from '../../types';
 import { isValidGstin, normalizeGstin } from '../../utils/gstin';
@@ -32,7 +33,9 @@ type TextField =
   | 'invoice_title'
   | 'signatory_label'
   | 'computer_note'
-  | 'terms';
+  | 'terms'
+  | 'email_subject'
+  | 'email_body';
 
 type Form = Record<TextField, string> & { show_logo: boolean; show_qr: boolean; show_barcode: boolean };
 
@@ -59,6 +62,8 @@ function formFrom(tpl: DbInvoiceTemplate): Form {
     signatory_label: text.signatory,
     computer_note: text.computerNote,
     terms: tpl.terms || '',
+    email_subject: tpl.email_subject || EMAIL_SUBJECT_DEFAULT,
+    email_body: tpl.email_body || EMAIL_BODY_DEFAULT,
     show_logo: text.showLogo,
     show_qr: text.showQr,
     show_barcode: text.showBarcode,
@@ -152,12 +157,12 @@ export const BillDetailsPanel: React.FC = () => {
     </fieldset>
   );
 
-  const area = (k: TextField, label: string, helper?: string) => (
+  const area = (k: TextField, label: string, helper?: string, rows?: number) => (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={`bill-${k}`} className="label">
         {label}
       </label>
-      <textarea id={`bill-${k}`} className="field min-h-[4.5rem]" value={form[k]} onChange={set(k)} maxLength={1000} />
+      <textarea id={`bill-${k}`} className="field min-h-[4.5rem]" rows={rows} value={form[k]} onChange={set(k)} maxLength={1000} />
       {helper && <span className="text-sm text-os-muted">{helper}</span>}
     </div>
   );
@@ -245,6 +250,20 @@ export const BillDetailsPanel: React.FC = () => {
             {switchRow('show_barcode', t('Barcode of the bill number'), t('For finding the bill with a barcode scanner.'))}
             {switchRow('show_qr', t('QR code'), t('Customers scan it to open your Instagram.'))}
           </div>
+        )}
+
+        {section(
+          t('Invoice email'),
+          t('Sent with the invoice PDF when you tap Email invoice.'),
+          <>
+            <Input label={t('Subject')} value={form.email_subject} onChange={set('email_subject')} maxLength={150} />
+            {area(
+              'email_body',
+              t('Message'),
+              t('{name}, {bill}, {date}, {total} and {phone} are filled in for each bill. The Origin logo, the bill number, date and total, and the shop details are added around it.'),
+              6
+            )}
+          </>
         )}
 
         {section(
