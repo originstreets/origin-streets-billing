@@ -623,7 +623,7 @@ export const te: Record<string, string> = {
   'Bill details not saved': 'బిల్ వివరాలు సేవ్ కాలేదు',
   'Bill details saved': 'బిల్ వివరాలు సేవ్ అయ్యాయి',
   'Bill preview': 'బిల్ ప్రివ్యూ',
-  'Customers scan it to see this bill on their phone.': 'కస్టమర్లు దీన్ని స్కాన్ చేసి ఈ బిల్‌ని ఫోన్‌లో చూడవచ్చు.',
+  'Customers scan it to open your Instagram.': 'కస్టమర్లు దీన్ని స్కాన్ చేసి మీ Instagram తెరవవచ్చు.',
   'Each series counts on its own and starts at 0001. Bills already made keep their numbers.': 'ప్రతి సిరీస్ విడిగా 0001 నుంచి మొదలవుతుంది. ఇప్పటికే చేసిన బిల్స్ నంబర్లు మారవు.',
   'Everything here prints on every bill. The bill on the right changes as you type.': 'ఇక్కడ ఉన్నవన్నీ ప్రతి బిల్‌పై ప్రింట్ అవుతాయి. మీరు టైప్ చేస్తుంటే కుడి వైపు బిల్ మారుతుంది.',
   'For finding the bill with a barcode scanner.': 'బార్‌కోడ్ స్కానర్‌తో బిల్ వెతకడానికి.',

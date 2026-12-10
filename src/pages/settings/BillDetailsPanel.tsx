@@ -243,7 +243,7 @@ export const BillDetailsPanel: React.FC = () => {
           <div className="divide-y divide-os-line">
             {switchRow('show_logo', t('Origin logo at the top'), t('Off: the shop name is printed in letters instead.'))}
             {switchRow('show_barcode', t('Barcode of the bill number'), t('For finding the bill with a barcode scanner.'))}
-            {switchRow('show_qr', t('QR code'), t('Customers scan it to see this bill on their phone.'))}
+            {switchRow('show_qr', t('QR code'), t('Customers scan it to open your Instagram.'))}
           </div>
         )}
 
