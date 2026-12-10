@@ -760,7 +760,7 @@ export function billTextFromShop(tpl: DbInvoiceTemplate): BillText {
   const brand = tpl.company_name || 'Origin';
   return {
     thankYou: tpl.thank_you_note ?? `Thank you for shopping at ${brand}`,
-    qrLabel: tpl.qr_label ?? 'Scan to see this bill',
+    qrLabel: tpl.qr_label ?? 'Follow us on Instagram',
     invoiceTitle: tpl.invoice_title ?? 'TAX INVOICE',
     signatory: tpl.signatory_label ?? 'Authorized Signatory',
     computerNote: tpl.computer_note ?? 'This is a computer-generated tax invoice.',

@@ -1,7 +1,7 @@
 import JsBarcode from 'jsbarcode';
 import { variantLabel } from './singleItem';
 import { formatINR } from './formatters';
-import { billLinkQrSvg, billPageUrl, billQrSvg, BillPrintKind } from './billQr';
+import { billQrSvg, BillPrintKind, instagramQrSvg } from './billQr';
 import { splitCgstSgst, formatRate } from './tax';
 import { methodWord } from './paymentWords';
 
@@ -133,11 +133,12 @@ function getVectorBarcodeSvg(code: string): string {
 }
 
 // Bill QR for printed receipts/invoices (see utils/billQr.ts): scanning it
-// opens this same bill - same layout, same look - as a web page.
-function getBillQrHtml(data: PrintableReceiptData, sizePx: number, kind: BillPrintKind): string {
+// opens the shop's Instagram. The printer's test print (no bill) still
+// carries the bill as text.
+function getBillQrHtml(data: PrintableReceiptData, sizePx: number, _kind: BillPrintKind): string {
   if (data.storeSettings?.showQr === false) return '';
   const svg = data.billId
-    ? billLinkQrSvg(billPageUrl(data.billId, kind), sizePx)
+    ? instagramQrSvg(sizePx)
     : billQrSvg(
         {
           ...data,
@@ -152,7 +153,7 @@ function getBillQrHtml(data: PrintableReceiptData, sizePx: number, kind: BillPri
     <div style="text-align: center; margin: 6px 0 2px;">
       <div style="display: inline-block;">${svg}</div>
       ${(() => {
-        const caption = data.billId ? line(data.storeSettings?.qrLabel, 'Scan to see this bill') : 'Scan for full bill';
+        const caption = data.billId ? line(data.storeSettings?.qrLabel, 'Follow us on Instagram') : 'Scan for full bill';
         return caption ? `<div style="font-family: monospace; font-size: 9px; color: #333333; text-transform: uppercase;">${esc(caption)}</div>` : '';
       })()}
     </div>

@@ -18,10 +18,28 @@ export function billPageUrl(billId: string, kind: BillPrintKind): string {
   return `${publicAppUrl()}/bill/${encodeURIComponent(billId)}?k=${kind}`;
 }
 
+// The QR printed on every bill (and on the WhatsApp PDF) now opens the
+// shop's Instagram, in Instagram's colours. The bill-page links above stay
+// so QRs on bills printed before still open their bill.
+export const INSTAGRAM_URL = 'https://www.instagram.com/streetsoforigin/';
+const INSTAGRAM_GRADIENT =
+  '<defs><linearGradient id="ig" x1="0" y1="1" x2="1" y2="0">' +
+  '<stop offset="0" stop-color="#F58529"/><stop offset="0.35" stop-color="#DD2A7B"/>' +
+  '<stop offset="0.7" stop-color="#8134AF"/><stop offset="1" stop-color="#515BD4"/>' +
+  '</linearGradient></defs>';
+
+export function instagramQrSvg(sizePx: number): string {
+  try {
+    return qrSvg(INSTAGRAM_URL, sizePx, 'M', true) || '';
+  } catch {
+    return '';
+  }
+}
+
 // QR as inline SVG markup (synchronous, so it drops straight into the
 // printed bill's HTML). Error correction M: a short link leaves room for it,
 // so a slightly smudged thermal print still scans.
-function qrSvg(text: string, sizePx: number, level: 'L' | 'M'): string | null {
+function qrSvg(text: string, sizePx: number, level: 'L' | 'M', colourful = false): string | null {
   const qr = QRCode.create(text, { errorCorrectionLevel: level });
   if (qr.version > 20) return null; // beyond this, thermal-printed modules get too small to scan
   const n = qr.modules.size;
@@ -33,7 +51,7 @@ function qrSvg(text: string, sizePx: number, level: 'L' | 'M'): string | null {
     }
   }
   const dim = n + quiet * 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" width="${sizePx}" height="${sizePx}" shape-rendering="crispEdges"><rect width="${dim}" height="${dim}" fill="#ffffff"/><path d="${path}" fill="#000000"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" width="${sizePx}" height="${sizePx}" shape-rendering="crispEdges">${colourful ? INSTAGRAM_GRADIENT : ''}<rect width="${dim}" height="${dim}" fill="#ffffff"/><path d="${path}" fill="${colourful ? 'url(#ig)' : '#000000'}"/></svg>`;
 }
 
 // Any short text as a QR (the UPI pay link on the billing counter).
