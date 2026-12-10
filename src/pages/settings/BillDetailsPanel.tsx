@@ -1,11 +1,11 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Save } from 'lucide-react';
 import { Input } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
 import { store, useStore } from '../../services/store';
 import { fetchInvoiceTemplate } from '../../api/shop';
 import { billTextFromShop } from '../../api/pos';
-import { EMAIL_BODY_DEFAULT, EMAIL_SUBJECT_DEFAULT } from '../../api/emailInvoice';
+import { BODY_DEFAULT, EMAIL_FIELDS, SUBJECT_DEFAULT, invoiceEmail } from '../../../supabase/functions/send-invoice/email.ts';
 import { DbInvoiceTemplate } from '../../types/supabase';
 import { CommerceSettings } from '../../types';
 import { isValidGstin, normalizeGstin } from '../../utils/gstin';
@@ -62,8 +62,8 @@ function formFrom(tpl: DbInvoiceTemplate): Form {
     signatory_label: text.signatory,
     computer_note: text.computerNote,
     terms: tpl.terms || '',
-    email_subject: tpl.email_subject || EMAIL_SUBJECT_DEFAULT,
-    email_body: tpl.email_body || EMAIL_BODY_DEFAULT,
+    email_subject: tpl.email_subject || SUBJECT_DEFAULT,
+    email_body: tpl.email_body || BODY_DEFAULT,
     show_logo: text.showLogo,
     show_qr: text.showQr,
     show_barcode: text.showBarcode,
@@ -76,7 +76,11 @@ export const BillDetailsPanel: React.FC = () => {
   const [form, setForm] = useState<Form | null>(null);
   const [series, setSeries] = useState(settings.invoicePrefix);
   const [lowStock, setLowStock] = useState(String(settings.lowStockThreshold));
-  const [previewKind, setPreviewKind] = useState<'slip' | 'a4'>('slip');
+  const [previewKind, setPreviewKind] = useState<'slip' | 'a4' | 'email'>('slip');
+  // The email box last typed in: where a tapped [field] goes.
+  const [emailField, setEmailField] = useState<'email_subject' | 'email_body'>('email_body');
+  const subjectRef = useRef<HTMLInputElement>(null);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState('');
 
@@ -113,6 +117,22 @@ export const BillDetailsPanel: React.FC = () => {
     };
   }, [form, series, settings]);
 
+  // The invoice email as a customer gets it, for a sample bill.
+  const email = useMemo(() => {
+    if (!form || !draft) return null;
+    const now = new Date();
+    const period = `${String(now.getFullYear()).slice(2)}${String(now.getMonth() + 1).padStart(2, '0')}`;
+    return invoiceEmail(form.email_subject, form.email_body, {
+      name: 'Ravi',
+      bill: `${draft.invoicePrefix}-${period}-0001`,
+      date: now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+      total: '₹5,306',
+      shopName: form.company_name || 'Origin Streets',
+      address: [form.address_line1, form.address_line2, form.city].filter((x) => x.trim()).join(', '),
+      phone: form.phone,
+    });
+  }, [form, draft]);
+
   if (loadError) {
     return <div className="p-4 border border-status-redBorder bg-status-redBg text-status-red text-base font-bold">{loadError}</div>;
   }
@@ -120,6 +140,23 @@ export const BillDetailsPanel: React.FC = () => {
 
   const set = (k: TextField) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
   const toggle = (k: 'show_logo' | 'show_qr' | 'show_barcode') => setForm({ ...form, [k]: !form[k] });
+  // Puts "[Customer name]" etc. where the cursor is in the last email box.
+  const addField = (field: string) => {
+    const token = `[${field}]`;
+    const el = emailField === 'email_subject' ? subjectRef.current : bodyRef.current;
+    const value = form[emailField];
+    const start = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? start;
+    setForm({ ...form, [emailField]: value.slice(0, start) + token + value.slice(end) });
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(start + token.length, start + token.length);
+    });
+  };
+  const onEmailFocus = (k: 'email_subject' | 'email_body') => () => {
+    setEmailField(k);
+    setPreviewKind('email');
+  };
   const gstinBad = form.gstin.trim() !== '' && !isValidGstin(form.gstin);
   const seriesBad = !SERIES_RE.test(series);
 
@@ -157,12 +194,12 @@ export const BillDetailsPanel: React.FC = () => {
     </fieldset>
   );
 
-  const area = (k: TextField, label: string, helper?: string, rows?: number) => (
+  const area = (k: TextField, label: string, helper?: string) => (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={`bill-${k}`} className="label">
         {label}
       </label>
-      <textarea id={`bill-${k}`} className="field min-h-[4.5rem]" rows={rows} value={form[k]} onChange={set(k)} maxLength={1000} />
+      <textarea id={`bill-${k}`} className="field min-h-[4.5rem]" value={form[k]} onChange={set(k)} maxLength={1000} />
       {helper && <span className="text-sm text-os-muted">{helper}</span>}
     </div>
   );
@@ -256,13 +293,50 @@ export const BillDetailsPanel: React.FC = () => {
           t('Invoice email'),
           t('Sent with the invoice PDF when you tap Email invoice.'),
           <>
-            <Input label={t('Subject')} value={form.email_subject} onChange={set('email_subject')} maxLength={150} />
-            {area(
-              'email_body',
-              t('Message'),
-              t('{name}, {bill}, {date}, {total} and {phone} are filled in for each bill. The Origin logo, the bill number, date and total, and the shop details are added around it.'),
-              6
-            )}
+            <Input
+              ref={subjectRef}
+              label={t('Subject')}
+              value={form.email_subject}
+              onChange={set('email_subject')}
+              onFocus={onEmailFocus('email_subject')}
+              maxLength={150}
+            />
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="bill-email_body" className="label">
+                {t('Message')}
+              </label>
+              <textarea
+                id="bill-email_body"
+                ref={bodyRef}
+                className="field"
+                rows={6}
+                value={form.email_body}
+                onChange={set('email_body')}
+                onFocus={onEmailFocus('email_body')}
+                maxLength={1000}
+              />
+            </div>
+            <div className="space-y-2">
+              <span className="block text-sm text-os-muted">
+                {t("Tap to add. Each one is replaced with that bill's real details, for example [Customer name] becomes Ravi.")}
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {EMAIL_FIELDS.map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    className="chip"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => addField(f)}
+                  >
+                    + [{f}]
+                  </button>
+                ))}
+              </div>
+              <span className="block text-sm text-os-muted">
+                {t('The Origin logo, the bill amount box and the shop details are added to every email. See the Email preview.')}
+              </span>
+            </div>
           </>
         )}
 
@@ -311,7 +385,7 @@ export const BillDetailsPanel: React.FC = () => {
         <div className="flex items-center justify-between gap-3">
           <span className="font-display text-2xl">{t('Preview')}</span>
           <div role="tablist" className="seg">
-            {(['slip', 'a4'] as const).map((k) => (
+            {(['slip', 'a4', 'email'] as const).map((k) => (
               <button
                 key={k}
                 type="button"
@@ -320,13 +394,19 @@ export const BillDetailsPanel: React.FC = () => {
                 onClick={() => setPreviewKind(k)}
                 className="seg-item"
               >
-                {k === 'slip' ? t('80 mm bill') : t('A4 invoice')}
+                {k === 'slip' ? t('80 mm bill') : k === 'a4' ? t('A4 invoice') : t('Email')}
               </button>
             ))}
           </div>
         </div>
+        {previewKind === 'email' && email && (
+          <p className="text-base">
+            <span className="text-os-muted">{t('Subject')}: </span>
+            <b>{email.subject}</b>
+          </p>
+        )}
         <div className="bg-os-soft p-4">
-          <BillPreview settings={draft} kind={previewKind} />
+          <BillPreview settings={draft} kind={previewKind} emailHtml={email?.html} />
         </div>
         <p className="text-sm text-os-muted">{t('Sample bill. Your real bills use their own items and totals.')}</p>
       </section>

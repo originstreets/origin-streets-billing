@@ -306,8 +306,10 @@ export const te: Record<string, string> = {
   'Sent with the invoice PDF when you tap Email invoice.': '"ఇన్వాయిస్ ఈమెయిల్ చేయండి" నొక్కినప్పుడు ఇన్వాయిస్ PDF తో పాటు వెళ్తుంది.',
   'Subject': 'సబ్జెక్ట్',
   'Message': 'మెసేజ్',
-  '{name}, {bill}, {date}, {total} and {phone} are filled in for each bill. The Origin logo, the bill number, date and total, and the shop details are added around it.':
-    '{name}, {bill}, {date}, {total}, {phone} ప్రతి బిల్‌కు నింపబడతాయి. Origin లోగో, బిల్ నంబర్, తేదీ, మొత్తం, షాప్ వివరాలు దాని చుట్టూ జోడించబడతాయి.',
+  "Tap to add. Each one is replaced with that bill's real details, for example [Customer name] becomes Ravi.":
+    'నొక్కి జోడించండి. ప్రతి బిల్‌కు అసలు వివరాలు వస్తాయి, ఉదాహరణకు [Customer name] బదులు Ravi వస్తుంది.',
+  'The Origin logo, the bill amount box and the shop details are added to every email. See the Email preview.':
+    'Origin లోగో, బిల్ మొత్తం బాక్స్, షాప్ వివరాలు ప్రతి ఈమెయిల్‌లో వస్తాయి. ఈమెయిల్ ప్రివ్యూ చూడండి.',
   'Sending…': 'పంపుతోంది…',
   'Invoice emailed': 'ఇన్వాయిస్ ఈమెయిల్ చేశాము',
   'Could not email the invoice': 'ఇన్వాయిస్ ఈమెయిల్ చేయలేకపోయాము',

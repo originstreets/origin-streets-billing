@@ -9,6 +9,7 @@ import { toIstDateTime } from '../../utils/formatters';
 
 const A4_WIDTH = 860;
 const SLIP_WIDTH = 320;
+const EMAIL_WIDTH = 600;
 
 function sampleBill(prefix: string): Order {
   const now = new Date();
@@ -45,16 +46,22 @@ function sampleBill(prefix: string): Order {
   };
 }
 
-export const BillPreview: React.FC<{ settings: CommerceSettings; kind: 'slip' | 'a4' }> = ({ settings, kind }) => {
+// kind 'email': the invoice email, already drawn by the panel (emailHtml).
+export const BillPreview: React.FC<{ settings: CommerceSettings; kind: 'slip' | 'a4' | 'email'; emailHtml?: string }> = ({
+  settings,
+  kind,
+  emailHtml,
+}) => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [width, setWidth] = useState(360);
   const [height, setHeight] = useState(600);
 
   const html = useMemo(() => {
+    if (kind === 'email') return emailHtml ?? '';
     const data = receiptDataFor(sampleBill(settings.invoicePrefix), settings);
     return kind === 'a4' ? taxInvoiceHtml(data) : thermalReceiptHtml(data);
-  }, [settings, kind]);
+  }, [settings, kind, emailHtml]);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -64,7 +71,7 @@ export const BillPreview: React.FC<{ settings: CommerceSettings; kind: 'slip' | 
     return () => observer.disconnect();
   }, []);
 
-  const docWidth = kind === 'a4' ? A4_WIDTH : SLIP_WIDTH;
+  const docWidth = kind === 'a4' ? A4_WIDTH : kind === 'email' ? EMAIL_WIDTH : SLIP_WIDTH;
   const scale = Math.min(1, width / docWidth);
 
   const fit = () => {
