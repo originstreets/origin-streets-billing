@@ -12,6 +12,7 @@ import { Product, ProductVariant, PaymentSplit, Order } from '../../types';
 import { printBill } from '../../utils/printBill';
 import { methodWord, splitWord } from '../../utils/paymentWords';
 import { UpiPayModal } from '../../components/billing/UpiPayModal';
+import { WhatsAppSendButton } from '../../components/billing/WhatsAppSendButton';
 import { useUpiAccounts } from '../../api/upi';
 import { useT } from '../../i18n';
 import { ColourDot } from '../../components/common/ColourPicker';
@@ -1269,6 +1270,7 @@ export const PosBillingPage: React.FC = () => {
                 </div>
               )}
             </div>
+            <WhatsAppSendButton bill={receiptOrder} settings={settings} fullWidth />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <Button variant="secondary" icon={<Printer size={18} />} onClick={() => void doPrint(receiptOrder, 'SLIP')} disabled={isPrinting}>
                 {isPrinting ? t('Printing…') : t('Print bill')}
