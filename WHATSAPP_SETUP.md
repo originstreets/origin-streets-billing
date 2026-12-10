@@ -91,7 +91,8 @@ The token on the API Setup page **expires in 24 hours**. Don't use it in the app
    - Role: **Admin**
 2. Choose **Assign assets** and give it:
    - the **Origin Billing** app, with full control
-   - the **WhatsApp account**, with full control
+   - **every WhatsApp account** under **WhatsApp accounts**, with full control. That includes the **Test WhatsApp Business Account** from B2.
+   - Skip this and sending fails with *"Viewer cannot access the provided Paid Message Account"*.
 3. Choose **Generate token**:
    - App: **Origin Billing**
    - Expiry: **Never**
