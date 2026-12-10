@@ -84,6 +84,7 @@ export const PosBillingPage: React.FC = () => {
   const [isAddingCustomer, setIsAddingCustomer] = useState(false);
   const [newCustName, setNewCustName] = useState('');
   const [newCustPhone, setNewCustPhone] = useState('');
+  const [newCustEmail, setNewCustEmail] = useState('');
   const [savingCustomer, setSavingCustomer] = useState(false);
 
   // Cart
@@ -338,7 +339,7 @@ export const PosBillingPage: React.FC = () => {
     try {
       const created = await store.addCustomer({
         name: newCustName.trim(),
-        email: '',
+        email: newCustEmail.trim(),
         phone: newCustPhone.trim(),
         address: '',
         city: '',
@@ -348,6 +349,7 @@ export const PosBillingPage: React.FC = () => {
       setIsAddingCustomer(false);
       setNewCustName('');
       setNewCustPhone('');
+      setNewCustEmail('');
       setCustomerSearch('');
     } catch (err) {
       const msg = err instanceof Error ? err.message : '';
@@ -729,6 +731,13 @@ export const PosBillingPage: React.FC = () => {
                       placeholder={t('Phone')}
                       value={newCustPhone}
                       onChange={(e) => setNewCustPhone(e.target.value)}
+                      className="field h-11"
+                    />
+                    <input
+                      type="email"
+                      placeholder={t('Email (for the invoice)')}
+                      value={newCustEmail}
+                      onChange={(e) => setNewCustEmail(e.target.value)}
                       className="field h-11"
                     />
                     <div className="flex justify-end gap-2">
