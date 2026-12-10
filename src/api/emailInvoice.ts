@@ -2,12 +2,6 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabaseClient';
 import { CommerceSettings, Order } from '../types';
 
-// The invoice email's text until it is changed in Settings -> Bill details.
-// Keep in step with supabase/functions/send-invoice/email.ts, which also adds
-// the logo, the bill box (number, date, total) and the shop footer.
-export const EMAIL_SUBJECT_DEFAULT = 'Your Origin Streets invoice {bill}';
-export const EMAIL_BODY_DEFAULT = 'Hi {name},\n\nThank you for shopping at Origin Streets. Your invoice is attached to this email.';
-
 // Emails a bill's GST invoice PDF to the customer. The PDF is made here; the
 // send-invoice function (supabase/functions/send-invoice) checks the sign-in,
 // reads the bill itself and sends the mail from the shop's Gmail.

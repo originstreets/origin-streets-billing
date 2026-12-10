@@ -1,9 +1,10 @@
 // The invoice email: the subject and message from Settings -> Bill details,
-// with {name} {bill} {date} {total} {phone} filled in, inside Origin's
-// black-and-white layout (logo bar, bill box, footer), plus a plain-text copy.
-// Default texts: keep in step with src/api/emailInvoice.ts.
-export const SUBJECT_DEFAULT = 'Your Origin Streets invoice {bill}';
-export const BODY_DEFAULT = 'Hi {name},\n\nThank you for shopping at Origin Streets. Your invoice is attached to this email.';
+// with the [bracketed] words filled in, inside Origin's black-and-white
+// layout (logo bar, bill box, footer), plus a plain-text copy. Also used by
+// the app for the Email preview in Settings (src/pages/settings).
+export const EMAIL_FIELDS = ['Customer name', 'Bill number', 'Date', 'Total', 'Shop phone'] as const;
+export const SUBJECT_DEFAULT = 'Your Origin Streets invoice [Bill number]';
+export const BODY_DEFAULT = 'Hi [Customer name],\n\nThank you for shopping at Origin Streets. Your invoice is attached to this email.';
 
 const LOGO = 'https://ors-billing.vercel.app/brand/origin-wordmark-white.png';
 const INSTAGRAM = 'https://www.instagram.com/streetsoforigin/';
@@ -22,8 +23,15 @@ const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 
 export function invoiceEmail(subjectText: string | undefined, bodyText: string | undefined, f: InvoiceFacts) {
-  const vars: Record<string, string> = { name: f.name || 'there', bill: f.bill, date: f.date, total: f.total, phone: f.phone };
-  const fill = (s: string) => s.replace(/\{(name|bill|date|total|phone)\}/g, (_, k: string) => vars[k]);
+  const vars: Record<string, string> = {
+    'customer name': f.name || 'there',
+    'bill number': f.bill,
+    date: f.date,
+    total: f.total,
+    'shop phone': f.phone,
+  };
+  const fill = (s: string) =>
+    s.replace(/\[(customer name|bill number|date|total|shop phone)\]/gi, (_, k: string) => vars[k.toLowerCase()]);
   const subject = fill(subjectText || SUBJECT_DEFAULT).replace(/\s+/g, ' ').trim();
   const message = fill(bodyText || BODY_DEFAULT).trim();
   const contact = [f.address, f.phone].filter(Boolean).join(' · ');

@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
     date: new Date(bill.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }),
     total: '₹' + Number(bill.grand_total).toLocaleString('en-IN', { maximumFractionDigits: 2 }),
     shopName,
-    address: [s.address_line1, s.city].filter(Boolean).join(', '),
+    address: [s.address_line1, s.address_line2, s.city].filter(Boolean).join(', '),
     phone: s.phone ?? '',
   });
 
